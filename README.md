@@ -103,3 +103,13 @@ The moderator page requires a previously provisioned active `ADMIN` database use
 ## Limited profile export
 
 A signed-in user can download their saved profile from the account page. The JSON download contains only the profile fields (including the self-declared date of birth), not all account data, reports, consents, or Clerk-held data. It is not a full data export or a substitute for an account-deletion process. The route checks the Clerk session and active local user and sets no-store headers. The format is unit tested, but the authenticated download has not been tested end to end with Clerk and PostgreSQL.
+
+### Windows: start with one helper
+
+After editing `.env` as described above, from the project folder in PowerShell:
+
+```powershell
+.\scripts\start-docker.ps1
+```
+
+The helper pulls the `postgres:16` image, builds the app image, starts PostgreSQL, runs the migrations, and starts the app. It stops on errors and does not delete the named database volume. If `.env` is absent, it copies the example and stops so you can edit the settings before running it again; it never overwrites an existing `.env`. If PowerShell blocks script execution, run the commands in **Run the web app and database with Docker** above instead. This helper has not been tested on Windows or with Docker in the sandbox.
