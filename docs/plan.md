@@ -1,0 +1,25 @@
+# Audit and milestone plan
+
+## M0 findings (11 December 2026)
+
+The repository originally contained only a minimal README; the attached PRD, architecture, diagram, prototype, README and build brief arrived separately and are preserved under `reference/`. The referenced cost spreadsheet was not attached. The reference documents describe concepts, not implemented capabilities. Their earlier emphasis on business, mandatory phone OTP, Redis, fixed prices, voice cloning, payments and transcript downloads conflicts with the current brief. Use companionship/culture, email magic links, PostgreSQL, no assumed pricing and no voice cloning/payments/downloads in MVP. No supported pair is enabled just because a prototype offers it. A birth date is self-declared, not proof of age.
+
+Official documentation reviewed via search on 11 December 2026: [Azure Speech language/voice support](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support) and [Translator language support](https://learn.microsoft.com/en-us/azure/ai-services/translator/language-support). The latter lists Urdu for cloud text translation; this does not establish the entire pipeline or regional voice availability. [LiveKit publishing](https://docs.livekit.io/transport/media/publish/) describes track subscription permissions and notes that tracks are otherwise subscribable by all. [LiveKit subscriptions](https://docs.livekit.io/home/client/tracks/subscribe/) describes default auto-subscribe. Subscriber UI filtering alone is not a security boundary. We have not verified Urdu ↔ English or Urdu ↔ Arabic STT, translation and TTS in both directions for a specific region, dialect and voice; Sindhi is unverified. No real pipeline was tested. Official provider pages and SDK behavior must be checked again during integration, including enforcement against malicious participants and publication race conditions.
+
+## Priorities
+
+1. Finish M1: validate Prisma migration against PostgreSQL; implement maintained email magic-link auth, onboarding and settings only when ready, and add fuller browser/accessibility coverage. Select an email provider and configure credentials locally. No dev bypass in production.
+2. M2: authenticate two separately verified users; authorize short-lived room tokens and lifecycle. Verify media permissions server-side and test two browsers. Do not publicly release before safety controls.
+3. M3: investigate supported long-running SDK worker, build isolated provider stages and prove targeted media and caption routing, no loops, cleanup and two-way language support with actual credentials. No pair enabled before end-to-end testing.
+4. M4: implement transactional matching with serialization/conflict retry, cancellation, stale expiry, block checks and one-active-call enforcement; build human-reviewed reports, suspension, audit and rate limits; test concurrency.
+5. M5: review privacy, security, abuse handling, legal, accessibility, operations and cost, then request explicit human approval before a pilot.
+
+There is no actual sign-in, queue, call, usage API, reporting, admin view or account deletion yet. Real provider, email and LiveKit credentials are missing by design; no decision blocks the demo. Email provider, processing region, supported pairs and retention need decisions before integration or launch.
+
+## Subsequent increment
+
+An isolated database-backed matching domain and migrations were added ahead of API wiring. Embedded PostgreSQL-compatible tests cover basic matching, blocks, cancellation, expiry and simultaneous requests, but the embedded test serializes its own transactions and cannot prove multi-connection locking. An opt-in real PostgreSQL test is included and was skipped in this environment. The initial migration was applied in PGlite, not verified with Prisma tooling or a standalone PostgreSQL server. Status, profile editing, suspension, deletion, reporting, auth, rate limits and real-call cleanup remain launch blockers. The demo remains simulated.
+
+## Provider selection increment
+
+The user selected Docker PostgreSQL and Clerk; Azure Speech/Translator remains the candidate and LiveKit remains the media provider. Added local Docker configuration, optional Clerk sign-in/sign-up/session UI and provider adapter foundations. No Docker daemon or provider credentials were available for real integration tests. Clerk is not yet connected to application identities or onboarding; LiveKit calling is disabled and Azure audio primitives are not streaming. The product remains a simulated preview, not a pilot.
