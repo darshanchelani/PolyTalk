@@ -1,4 +1,10 @@
-# Local development only. Never publish this database to the network.
+# Local development/evaluation only. Requires a local .env file; never use real customer data.
+x-web-build: &web-build
+  context: .
+  args:
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+    NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+    NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
 services:
   postgres:
     image: postgres:16
@@ -15,5 +21,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  app:
+    build: *web-build
+    image: polytalk-local:dev
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL in .env}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+  migrate:
+    profiles: ["tools"]
+    build: *web-build
+    image: polytalk-local:dev
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npx", "prisma", "migrate", "deploy"]
 volumes:
   polytalk_postgres:

@@ -1,5 +1,7 @@
 # Audit and milestone plan
 
+Earlier entries below are historical; later increments supersede them.
+
 ## M0 findings (11 December 2026)
 
 The repository originally contained only a minimal README; the attached PRD, architecture, diagram, prototype, README and build brief arrived separately and are preserved under `reference/`. The referenced cost spreadsheet was not attached. The reference documents describe concepts, not implemented capabilities. Their earlier emphasis on business, mandatory phone OTP, Redis, fixed prices, voice cloning, payments and transcript downloads conflicts with the current brief. Use companionship/culture, email magic links, PostgreSQL, no assumed pricing and no voice cloning/payments/downloads in MVP. No supported pair is enabled just because a prototype offers it. A birth date is self-declared, not proof of age.
@@ -23,3 +25,23 @@ An isolated database-backed matching domain and migrations were added ahead of A
 ## Provider selection increment
 
 The user selected Docker PostgreSQL and Clerk; Azure Speech/Translator remains the candidate and LiveKit remains the media provider. Added local Docker configuration, optional Clerk sign-in/sign-up/session UI and provider adapter foundations. No Docker daemon or provider credentials were available for real integration tests. Clerk is not yet connected to application identities or onboarding; LiveKit calling is disabled and Azure audio primitives are not streaming. The product remains a simulated preview, not a pilot.
+
+
+## Onboarding increment
+
+Experimental Clerk-authenticated onboarding now persists verified identity and a self-declared adult profile to PostgreSQL, validates inputs, records a preview notice acknowledgment and rate-limits profile writes. PGlite unit/integration tests passed; real Clerk + PostgreSQL, account deletion, saved-form prefill and a complete security/accessibility review are outstanding. Do not use real user data.
+
+
+## Safety domain increment
+
+Implemented and tested a server-only report/block/review/suspension domain using PGlite. It is not connected to a user interface, a real moderator queue, or LiveKit, and has not been tested on standalone PostgreSQL. An operational human safety workflow and real access controls remain essential before live calls.
+
+
+## Profile editing and review UI increment
+
+Saved profiles now prefill on the authenticated settings page, and an experimental active-admin-only moderation review UI invokes the audited safety service. Domain and build tests pass; end-to-end Clerk, database, browser, role-provisioning and real media tests remain outstanding.
+
+
+## Real-functionality focus
+
+Removed the simulated call from the user-facing landing page. Added a limited authenticated profile-only JSON export, with unit tests. It is not a full account-data export; deletion and real calling remain unimplemented. The previous demo components remain in the repository as unused historical code.
