@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyTalk — Working Call Prototype</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0b1120;color:#f1f5f9;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px}
+  .topbar{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+  .logo{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .logo span{background:linear-gradient(90deg,#818cf8,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .badge-live{background:#064e3b;color:#6ee7b7;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;border:1px solid #065f46}
+  .layout{display:flex;gap:24px;width:100%;max-width:1100px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+  .phone{width:380px;max-width:100%;background:#111827;border:1px solid #334155;border-radius:36px;padding:14px;box-shadow:0 25px 60px rgba(0,0,0,.5);flex-shrink:0}
+  .screen{background:linear-gradient(180deg,#1e1b4b 0%,#0f172a 55%,#111827 100%);border-radius:26px;overflow:hidden;min-height:720px;display:flex;flex-direction:column;position:relative}
+  .notch{height:28px;display:flex;justify-content:center;align-items:center}
+  .notch::after{content:'';width:110px;height:18px;background:#000;border-radius:10px}
+  .screen-body{flex:1;display:flex;flex-direction:column;padding:8px 20px 20px}
+  .screen.hidden{display:none}
+  h2{font-size:22px;font-weight:800;line-height:1.2}
+  .muted{color:#94a3b8;font-size:13px;line-height:1.5}
+  .label{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#94a3b8;margin:18px 0 8px}
+  .lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .lang-card{background:rgba(255,255,255,.06);border:1.5px solid #334155;border-radius:14px;padding:14px;cursor:pointer;text-align:center;transition:.2s}
+  .lang-card:hover{border-color:#6366f1}
+  .lang-card.selected{border-color:#818cf8;background:rgba(99,102,241,.18)}
+  .lang-card .flag{font-size:26px}
+  .lang-card .name{font-weight:700;font-size:14px;margin-top:4px}
+  .lang-card .sub{font-size:11px;color:#94a3b8}
+  .topic-row{display:flex;gap:8px;flex-wrap:wrap}
+  .topic{padding:8px 14px;border-radius:20px;border:1.5px solid #334155;background:rgba(255,255,255,.05);font-size:13px;cursor:pointer}
+  .topic.selected{background:#6366f1;border-color:#818cf8;color:#fff}
+  .btn-primary{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(90deg,#6366f1,#38bdf8);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:22px;transition:.2s}
+  .btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn-ghost{width:100%;padding:12px;border:1.5px solid #334155;border-radius:14px;background:transparent;color:#cbd5e1;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
+  .swap{display:flex;justify-content:center;margin:10px 0}
+  .swap button{background:#1e293b;border:1px solid #334155;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+  .searching{text-align:center;padding:40px 0}
+  .pulse{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#6366f1,#312e81);margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:44px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(99,102,241,.5)}70%{box-shadow:0 0 0 22px rgba(99,102,241,0)}100%{box-shadow:0 0 0 0 rgba(99,102,241,0)}}
+  .dots::after{content:'';animation:dots 1.5s infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+  /* CALL SCREEN */
+  .call-head{text-align:center;padding-top:6px}
+  .partner-avatar{width:92px;height:92px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:38px;border:3px solid rgba(255,255,255,.2)}
+  .partner-name{font-size:20px;font-weight:800}
+  .partner-meta{font-size:13px;color:#94a3b8;margin-top:2px}
+  .timer{display:inline-block;background:rgba(255,255,255,.08);padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums}
+  .wave{display:flex;align-items:center;justify-content:center;gap:4px;height:44px;margin:14px 0 6px}
+  .wave span{width:5px;border-radius:3px;background:linear-gradient(180deg,#818cf8,#38bdf8);animation:wave 1s infinite ease-in-out}
+  .wave span:nth-child(1){height:14px;animation-delay:0s}.wave span:nth-child(2){height:28px;animation-delay:.1s}.wave span:nth-child(3){height:40px;animation-delay:.2s}.wave span:nth-child(4){height:24px;animation-delay:.3s}.wave span:nth-child(5){height:36px;animation-delay:.4s}.wave span:nth-child(6){height:18px;animation-delay:.5s}.wave span:nth-child(7){height:30px;animation-delay:.6s}.wave span:nth-child(8){height:12px;animation-delay:.7s}.wave span:nth-child(9){height:26px;animation-delay:.8s}
+  @keyframes wave{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1.2)}}
+  .wave.paused span{animation-play-state:paused;opacity:.4}
+  .status-pill{text-align:center;font-size:12px;color:#6ee7b7;font-weight:600}
+  .chat{flex:1;overflow-y:auto;padding:12px 2px;display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:300px}
+  .bubble{max-width:88%;padding:10px 13px;border-radius:16px;font-size:13px;line-height:1.5;animation:slideIn .3s ease}
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .bubble.me{align-self:flex-end;background:#6366f1;border-bottom-right-radius:4px}
+  .bubble.partner{align-self:flex-start;background:#1e293b;border:1px solid #334155;border-bottom-left-radius:4px}
+  .bubble .who{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin-bottom:3px}
+  .bubble .orig{opacity:.75;font-size:12px;margin-top:4px;border-top:1px solid rgba(255,255,255,.15);padding-top:4px}
+  .bubble .trans{font-weight:600}
+  .typing{font-size:12px;color:#94a3b8;font-style:italic;padding:4px 8px}
+  .controls{display:flex;justify-content:center;gap:14px;margin-top:14px}
+  .ctrl{width:56px;height:56px;border-radius:50%;border:1.5px solid #334155;background:#1e293b;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+  .ctrl:hover{border-color:#818cf8}
+  .ctrl.off{background:#7f1d1d;border-color:#ef4444}
+  .ctrl.end{background:#dc2626;border-color:#ef4444;width:64px;height:64px;font-size:22px}
+  .ctrl-labels{display:flex;justify-content:center;gap:14px;margin-top:6px}
+  .ctrl-labels span{width:56px;text-align:center;font-size:10px;color:#94a3b8}
+  .ctrl-labels span.wide{width:64px}
+  .toggles{display:flex;gap:8px;margin-top:14px}
+  .toggle{flex:1;padding:9px 6px;border-radius:10px;border:1.5px solid #334155;background:rgba(255,255,255,.04);color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer;text-align:center}
+  .toggle.selected{background:#312e81;border-color:#818cf8;color:#fff}
+  .usage{margin-top:12px;background:rgba(255,255,255,.05);border:1px solid #334155;border-radius:12px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between}
+  .usage b{color:#38bdf8}
+  .rating-stars{display:flex;justify-content:center;gap:8px;font-size:36px;margin:16px 0;cursor:pointer}
+  .rating-stars span{opacity:.3;transition:.15s}
+  .rating-stars span.lit{opacity:1;color:#fbbf24}
+  /* SIDE PANEL */
+  .side{flex:1;min-width:300px;max-width:520px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px;margin-bottom:16px}
+  .card h3{font-size:16px;margin-bottom:10px}
+  .card p,.card li{font-size:13px;color:#cbd5e1;line-height:1.6}
+  .card ul{padding-left:18px}
+  .card li{margin-bottom:4px}
+  .demo-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .demo-btn{padding:9px 14px;border-radius:10px;border:1.5px solid #334155;background:#0f172a;color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer}
+  .demo-btn.active{background:#6366f1;border-color:#818cf8}
+  .demo-btn:hover{border-color:#818cf8}
+  .kbd{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:2px 7px;font-size:11px;font-family:monospace}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1e293b;border:1px solid #334155;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;transition:.3s;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:900px){.layout{flex-direction:column;align-items:center}.side{width:100%;max-width:380px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Poly<span>Talk</span> <span style="font-size:13px;color:#94a3b8;font-weight:500">— Working Prototype</span></div>
+  <div class="badge-live">● INTERACTIVE DEMO — Try it live</div>
+</div>
+
+<div class="layout">
+  <!-- PHONE -->
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="notch"></div>
+
+      <!-- SCREEN 1: LANGUAGE SELECT -->
+      <div class="screen-body" id="s-home">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2>You are not alone.<br>Talk to the world.</h2>
+            <p class="muted" style="margin-top:6px">Feeling lonely? Connect with someone, somewhere — speak in your language, hear in theirs. Share feelings & culture.</p>
+          </div>
+          <div style="font-size:28px">🤝</div>
+        </div>
+
+        <div class="label">1 — I speak</div>
+        <div class="lang-grid" id="myLangGrid">
+          <div class="lang-card selected" data-lang="ur"><div class="flag">🇵🇰</div><div class="name">Urdu</div><div class="sub">اردو</div></div>
+          <div class="lang-card" data-lang="sd"><div class="flag">🇵🇰</div><div class="name">Sindhi</div><div class="sub">سنڌي</div></div>
+          <div class="lang-card" data-lang="en"><div class="flag">🇬🇧</div><div class="name">English</div><div class="sub">English</div></div>
+          <div class="lang-card" data-lang="ar"><div class="flag">🇦🇪</div><div class="name">Arabic</div><div class="sub">العربية</div></div>
+        </div>
+
+        <div class="swap"><button id="swapBtn" title="Swap languages">⇅</button></div>
+
+        <div class="label">2 — I want to talk to</div>
+        <div class="lang-grid" id="theirLangGrid">
+          <div class="lang-card" data-lang="ur"><div class="flag">🇵🇰</div><div class="name">Urdu</div><div class="sub">اردو</div></div>
+          <div class="lang-card" data-lang="sd"><div class="flag">🇵🇰</div><div class="name">Sindhi</div><div class="sub">سنڌي</div></div>
+          <div class="lang-card selected" data-lang="en"><div class="flag">🇬🇧</div><div class="name">English</div><div class="sub">English</div></div>
+          <div class="lang-card" data-lang="ar"><div class="flag">🇦🇪</div><div class="name">Arabic</div><div class="sub">العربية</div></div>
+        </div>
+
+        <div class="label">3 — Topic</div>
+        <div class="topic-row" id="topicRow">
+          <div class="topic selected" data-topic="Friendship">🤝 Friendship</div>
+          <div class="topic" data-topic="Culture">🌍 Culture</div>
+          <div class="topic" data-topic="Practice">🎓 Practice</div>
+          <div class="topic" data-topic="Business">💼 Business</div>
+        </div>
+
+        <button class="btn-primary" id="findBtn">🔍 Find Partner</button>
+        <button class="btn-ghost" id="demoCallBtn">▶ Quick Demo Call (skip matching)</button>
+
+        <div class="usage" style="margin-top:16px"><span>Free plan</span><span><b>5 min</b> left today</span></div>
+        <p class="muted" style="text-align:center;margin-top:12px;font-size:11px">18+ only • Your voice is processed by AI for translation • Report & Block available</p>
+      </div>
+
+      <!-- SCREEN 2: MATCHING -->
+      <div class="screen-body hidden" id="s-matching">
+        <div class="searching">
+          <div class="pulse">🔍</div>
+          <h2>Finding your partner<span class="dots"></span></h2>
+          <p class="muted" id="matchingText" style="margin-top:10px">Looking for an English speaker interested in Friendship…</p>
+          <div style="margin-top:24px;background:rgba(255,255,255,.05);border:1px solid #334155;border-radius:12px;padding:14px;text-align:left">
+            <p style="font-size:13px">⏱️ <span id="matchTimer">0</span>s elapsed</p>
+            <p style="font-size:13px;margin-top:6px">👥 <span id="queuePos">3</span> people in queue for this language pair</p>
+            <p style="font-size:13px;margin-top:6px">⭐ Matching by rating + topic</p>
+          </div>
+          <button class="btn-ghost" id="cancelMatchBtn" style="margin-top:20px">Cancel</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: CALL -->
+      <div class="screen-body hidden" id="s-call">
+        <div class="call-head">
+          <div class="partner-avatar" id="partnerAvatar">👩</div>
+          <div class="partner-name" id="partnerName">Sarah — London 🇬🇧</div>
+          <div class="partner-meta" id="partnerMeta">Speaks English • Friendship • ⭐ 4.8</div>
+          <div class="timer" id="callTimer">00:00</div>
+          <div class="wave" id="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="status-pill" id="callStatus">🟢 Connected — Translation active</div>
+        </div>
+
+        <div class="chat" id="chatBox"></div>
+
+        <div class="toggles">
+          <div class="toggle selected" data-mode="translated">🔊 Translated</div>
+          <div class="toggle" data-mode="both">🎧 Original + Translated</div>
+          <div class="toggle" data-mode="text">💬 Text Only</div>
+        </div>
+        <div class="toggles">
+          <div class="toggle selected" data-voice="female">👩 Female Voice</div>
+          <div class="toggle" data-voice="male">👨 Male Voice</div>
+        </div>
+
+        <div class="controls">
+          <button class="ctrl" id="muteBtn" title="Mute">🎤</button>
+          <button class="ctrl" id="speakerBtn" title="Speaker">🔊</button>
+          <button class="ctrl end" id="endBtn" title="End call">📞</button>
+          <button class="ctrl" id="reportBtn" title="Report">🚩</button>
+        </div>
+        <div class="ctrl-labels">
+          <span id="muteLabel">Mute</span><span>Speaker</span><span class="wide">End</span><span>Report</span>
+        </div>
+
+        <div class="usage"><span>Free minutes left</span><span><b id="minsLeft">4:32</b></span></div>
+      </div>
+
+      <!-- SCREEN 4: RATING -->
+      <div class="screen-body hidden" id="s-rating">
+        <div style="text-align:center;padding-top:20px">
+          <div style="font-size:52px">✅</div>
+          <h2 style="margin-top:10px">Call ended</h2>
+          <p class="muted" id="callSummary" style="margin-top:8px">Duration: 0:00 • Translated minutes used: 0</p>
+          <div class="label" style="text-align:left">Rate your partner</div>
+          <div class="rating-stars" id="stars">
+            <span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span>
+          </div>
+          <p class="muted" id="ratingText">Tap a star to rate</p>
+          <button class="btn-primary" id="submitRatingBtn" disabled>Submit & Back to Home</button>
+          <button class="btn-ghost" id="downloadBtn">📄 Download Transcript (PDF)</button>
+          <button class="btn-ghost" id="blockBtn">🚫 Block this user</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="side">
+    <div class="card">
+      <h3>🎮 How to test this prototype</h3>
+      <ul>
+        <li>Pick <b>Urdu → English</b> (default) and tap <b>Find Partner</b> — watch matching, then a live simulated call starts.</li>
+        <li>Or tap <b>Quick Demo Call</b> to jump straight into the call.</li>
+        <li>During the call: try <span class="kbd">Mute</span>, switch <b>Translated / Original+Translated / Text Only</b>, change voice, and end the call to rate.</li>
+        <li>Try other language pairs (Urdu→Arabic, Sindhi→English) — the demo conversation changes.</li>
+      </ul>
+      <div class="demo-controls">
+        <button class="demo-btn active" data-demo="ur-en">🇵🇰 Urdu → 🇬🇧 English</button>
+        <button class="demo-btn" data-demo="ur-ar">🇵🇰 Urdu → 🇦🇪 Arabic</button>
+        <button class="demo-btn" data-demo="sd-en">Sindhi → English</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ What happens behind the scenes (per utterance)</h3>
+      <ul>
+        <li><b>1. VAD</b> detects speech end (200ms)</li>
+        <li><b>2. STT</b> (Azure/Deepgram) converts voice → text (400ms)</li>
+        <li><b>3. Translation</b> (Azure/DeepL) converts text → other language (200ms)</li>
+        <li><b>4. TTS</b> (Azure Neural) converts text → natural voice (500ms)</li>
+        <li><b>5. Playback</b> via LiveKit WebRTC to partner + live subtitle</li>
+        <li><b>Total: ~1.5 seconds</b> — feels like a real conversation</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>📦 Deliverables in this package</h3>
+      <ul>
+        <li><b>PRD.md</b> — Complete product requirements (user stories, KPIs, roadmap)</li>
+        <li><b>Architecture.md</b> — System design, all APIs, database schema, sequence diagrams</li>
+        <li><b>architecture-diagram.html</b> — Visual architecture diagram (this folder)</li>
+        <li><b>cost-calculator.xlsx</b> — Interactive cost & profit calculator (change yellow cells)</li>
+        <li><b>prototype/call-prototype.html</b> — This working call-screen prototype</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🚀 Next steps</h3>
+      <ul>
+        <li>Share this prototype with 5 potential users (freelancers in Sukkur/Karachi) and get feedback.</li>
+        <li>Pick your AI stack: Azure (fast MVP) vs Deepgram+DeepL+ElevenLabs (best quality).</li>
+        <li>Build the Web MVP in 6 weeks using the PRD + Architecture docs.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+let myLang = 'ur', theirLang = 'en', topic = 'Friendship';
+let matchInterval = null, callInterval = null, callSeconds = 0, convTimer = null, convIndex = 0;
+let muted = false, rating = 0, mode = 'translated', voice = 'female';
+
+const LANG_NAMES = {ur:'Urdu', sd:'Sindhi', en:'English', ar:'Arabic'};
+const FLAGS = {ur:'🇵🇰', sd:'🇵🇰', en:'🇬🇧', ar:'🇦🇪'};
+
+const PARTNERS = {
+  'ur-en': {name:'Sarah — London 🇬🇧', avatar:'👩', meta:'Speaks English • Friendship • ⭐ 4.8'},
+  'ur-ar': {name:'Khalid — Dubai 🇦🇪', avatar:'👨', meta:'Speaks Arabic • Culture • ⭐ 4.9'},
+  'sd-en': {name:'Emma — Toronto 🇨🇦', avatar:'👩', meta:'Speaks English • Culture • ⭐ 4.7'},
+  'default': {name:'Partner', avatar:'🧑', meta:'Connected • ⭐ 4.8'}
+};
+
+const CONVERSATIONS = {
+  'ur-en': [
+    {who:'partner', trans:'Hello! I am looking for a graphic designer for my shop in London.', orig:'Hello! I am looking for a graphic designer for my shop in London.'},
+    {who:'me', trans:'Yes, absolutely! I can help you. What type of design do you need?', orig:'Ji bilkul! Main aapki madad kar sakta hoon. Aapko kis type ka design chahiye?'},
+    {who:'partner', trans:'I need a logo and some social media posts for next month.', orig:'I need a logo and some social media posts for next month.'},
+    {who:'me', trans:'Great! I can make the logo in 2 days. Can you share your shop name and colors?', orig:'Bohat khub! Main logo 2 din mein bana dunga. Kya aap apni dukaan ka naam aur colors bhej sakte hain?'},
+    {who:'partner', trans:'Perfect. I will send the details on WhatsApp after this call.', orig:'Perfect. I will send the details on WhatsApp after this call.'},
+    {who:'me', trans:'Thank you! Looking forward to working with you.', orig:'Shukriya! Aapke saath kaam karke khushi hogi.'}
+  ],
+  'ur-ar': [
+    {who:'partner', trans:'Assalam-o-Alaikum! Mujhe apni dukaan ke liye supplier chahiye.', orig:'السلام عليكم! أحتاج إلى مورد لمتجري.'},
+    {who:'me', trans:'Wa alaikum assalam! Ji bilkul, main aapko achi quality ka maal de sakta hoon.', orig:'وعليكم السلام! جی بالکل، میں آپ کو اچھی کوالٹی کا مال دے سکتا ہوں۔'},
+    {who:'partner', trans:'Great! What is your minimum order quantity?', orig:'ممتاز! ما هي كمية الطلب الأدنى؟'},
+    {who:'me', trans:'Minimum order 100 pieces hai. Price list main bhej dunga.', orig:'کم از کم آرڈر 100 پیس ہے۔ پرائس لسٹ میں بھیج دوں گا۔'},
+    {who:'partner', trans:'Perfect, please send it today. I need it urgently.', orig:'ممتاز، براہ کرم آج ہی بھیج دیں۔ مجھے فوری ضرورت ہے۔'},
+    {who:'me', trans:'Done! I will send it in one hour, InshaAllah.', orig:'ہو گیا! میں ایک گھنٹے میں بھیج دوں گا، ان شاءاللہ۔'}
+  ],
+  'sd-en': [
+    {who:'partner', trans:'Hi! I want to practice English conversation. Can you help me?', orig:'Hi! I want to practice English conversation. Can you help me?'},
+    {who:'me', trans:'Of course! Let us talk about your studies. What are you studying?', orig:'Bilkul! اچو ته پنهنجي پڙهائي بابت ڳالهه ڪريون۔ تون ڇا پڙهين ٿو؟'},
+    {who:'partner', trans:'I am studying computer science. I want to go abroad for my masters.', orig:'I am studying computer science. I want to go abroad for my masters.'},
+    {who:'me', trans:'Very good! Which country do you want to go to?', orig:'تمام سٺو! تون ڪهڙي ملڪ وڃڻ چاهين ٿو؟'},
+    {who:'partner', trans:'I want to go to Canada. Please give me some advice.', orig:'I want to go to Canada. Please give me some advice.'},
+    {who:'me', trans:'Sure! First improve your English, then apply for scholarships.', orig:'ضرور! پهرين پنهنجي انگريزي بهتر ڪر، پوءِ اسڪالرشپ لاءِ اپلائي ڪر۔'}
+  ]
+};
+
+function showToast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function showScreen(id){
+  ['s-home','s-matching','s-call','s-rating'].forEach(s=>$('#'+s).classList.add('hidden'));
+  $('#'+id).classList.remove('hidden');
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+
+// Language selection
+function bindLangGrid(gridId, cb){
+  $$('#'+gridId+' .lang-card').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      $$('#'+gridId+' .lang-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected'); cb(c.dataset.lang);
+    });
+  });
+}
+bindLangGrid('myLangGrid', l=>{ myLang=l; syncDemo(); });
+bindLangGrid('theirLangGrid', l=>{ theirLang=l; syncDemo(); });
+$('#swapBtn').addEventListener('click', ()=>{
+  const tmp = myLang; myLang = theirLang; theirLang = tmp;
+  $$('#myLangGrid .lang-card').forEach(c=>c.classList.toggle('selected', c.dataset.lang===myLang));
+  $$('#theirLangGrid .lang-card').forEach(c=>c.classList.toggle('selected', c.dataset.lang===theirLang));
+  syncDemo(); showToast('Languages swapped');
+});
+$$('#topicRow .topic').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    $$('#topicRow .topic').forEach(x=>x.classList.remove('selected'));
+    t.classList.add('selected'); topic = t.dataset.topic;
+  });
+});
+function syncDemo(){
+  const key = myLang+'-'+theirLang;
+  $$('.demo-btn').forEach(b=>b.classList.toggle('active', b.dataset.demo===key));
+}
+$$('.demo-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const [a,c] = b.dataset.demo.split('-');
+    myLang=a; theirLang=c;
+    $$('#myLangGrid .lang-card').forEach(x=>x.classList.toggle('selected', x.dataset.lang===myLang));
+    $$('#theirLangGrid .lang-card').forEach(x=>x.classList.toggle('selected', x.dataset.lang===theirLang));
+    syncDemo();
+  });
+});
+
+// Matching
+$('#findBtn').addEventListener('click', ()=>{
+  showScreen('s-matching');
+  $('#matchingText').textContent = `Looking for a ${LANG_NAMES[theirLang]} speaker interested in ${topic}…`;
+  let sec = 0;
+  $('#matchTimer').textContent = '0';
+  $('#queuePos').textContent = Math.floor(Math.random()*3)+2;
+  matchInterval = setInterval(()=>{
+    sec++; $('#matchTimer').textContent = sec;
+    if(sec>=3){ clearInterval(matchInterval); startCall(); }
+  }, 1000);
+});
+$('#cancelMatchBtn').addEventListener('click', ()=>{
+  clearInterval(matchInterval); showScreen('s-home'); showToast('Matching cancelled');
+});
+$('#demoCallBtn').addEventListener('click', startCall);
+
+// Call
+function startCall(){
+  showScreen('s-call');
+  const key = myLang+'-'+theirLang;
+  const p = PARTNERS[key] || PARTNERS['default'];
+  $('#partnerName').textContent = p.name;
+  $('#partnerAvatar').textContent = p.avatar;
+  $('#partnerMeta').textContent = p.meta;
+  $('#chatBox').innerHTML = '<div class="typing">🎧 Connecting… Translation active</div>';
+  callSeconds = 0; convIndex = 0;
+  $('#callTimer').textContent = '00:00';
+  $('#minsLeft').textContent = '4:32';
+  clearInterval(callInterval);
+  callInterval = setInterval(()=>{
+    callSeconds++; $('#callTimer').textContent = fmt(callSeconds);
+    const left = Math.max(0, 272 - callSeconds);
+    $('#minsLeft').textContent = fmt(left);
+  }, 1000);
+  setTimeout(playConversation, 1200);
+}
+function playConversation(){
+  const key = myLang+'-'+theirLang;
+  const conv = CONVERSATIONS[key] || CONVERSATIONS['ur-en'];
+  function next(){
+    if(convIndex >= conv.length){
+      $('#callStatus').textContent = '💬 Demo conversation finished — End the call to rate';
+      return;
+    }
+    const turn = conv[convIndex++];
+    const box = $('#chatBox');
+    const typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.textContent = turn.who==='me' ? '🎤 You are speaking…' : '🔊 Partner is speaking…';
+    box.appendChild(typing); box.scrollTop = box.scrollHeight;
+    setTimeout(()=>{
+      typing.remove();
+      const div = document.createElement('div');
+      div.className = 'bubble ' + (turn.who==='me' ? 'me' : 'partner');
+      const whoLabel = turn.who==='me' ? `You (${LANG_NAMES[myLang]}) → ${LANG_NAMES[theirLang]}` : `Partner (${LANG_NAMES[theirLang]}) → ${LANG_NAMES[myLang]}`;
+      let inner = `<div class="who">${whoLabel}</div>`;
+      if(mode==='both'){
+        inner += `<div class="trans">${turn.trans}</div><div class="orig">Original: ${turn.orig}</div>`;
+      } else if(mode==='text'){
+        inner += `<div class="trans">${turn.trans}</div>`;
+      } else {
+        inner += `<div class="trans">${turn.trans}</div>`;
+      }
+      div.innerHTML = inner;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+      setTimeout(next, 2600);
+    }, 1400);
+  }
+  next();
+}
+
+// Controls
+$('#muteBtn').addEventListener('click', function(){
+  muted = !muted;
+  this.textContent = muted ? '🔇' : '🎤';
+  this.classList.toggle('off', muted);
+  $('#muteLabel').textContent = muted ? 'Unmute' : 'Mute';
+  $('#wave').classList.toggle('paused', muted);
+  $('#callStatus').textContent = muted ? '🔇 You are muted' : '🟢 Connected — Translation active';
+  showToast(muted ? 'Microphone muted' : 'Microphone on');
+});
+$('#speakerBtn').addEventListener('click', function(){
+  this.classList.toggle('off');
+  showToast(this.classList.contains('off') ? 'Speaker off' : 'Speaker on');
+});
+$('#reportBtn').addEventListener('click', ()=> showToast('🚩 Report submitted. Our team will review this call.'));
+$('#endBtn').addEventListener('click', endCall);
+function endCall(){
+  clearInterval(callInterval); clearTimeout(convTimer);
+  showScreen('s-rating');
+  $('#callSummary').textContent = `Duration: ${fmt(callSeconds)} • Translated minutes used: ${(callSeconds/60).toFixed(1)} • Language: ${LANG_NAMES[myLang]} ↔ ${LANG_NAMES[theirLang]}`;
+  rating = 0; updateStars();
+  $('#submitRatingBtn').disabled = true;
+}
+$$('#stars span').forEach(s=>{
+  s.addEventListener('click', ()=>{ rating = +s.dataset.v; updateStars(); $('#submitRatingBtn').disabled = false; $('#ratingText').textContent = rating + ' star' + (rating>1?'s':'') + ' — Thanks!'; });
+});
+function updateStars(){ $$('#stars span').forEach(s=>s.classList.toggle('lit', +s.dataset.v <= rating)); }
+$('#submitRatingBtn').addEventListener('click', ()=>{
+  showToast(`⭐ Thanks for rating ${rating} stars!`);
+  setTimeout(()=>showScreen('s-home'), 800);
+});
+$('#downloadBtn').addEventListener('click', ()=> showToast('📄 Transcript PDF will be sent to your email (Pro feature)'));
+$('#blockBtn').addEventListener('click', ()=> showToast('🚫 User blocked. You will never be matched with them again.'));
+
+// Toggles
+$$('.toggle[data-mode]').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    $$('.toggle[data-mode]').forEach(x=>x.classList.remove('selected'));
+    t.classList.add('selected'); mode = t.dataset.mode;
+    showToast('Playback mode: ' + t.textContent.trim());
+  });
+});
+$$('.toggle[data-voice]').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    $$('.toggle[data-voice]').forEach(x=>x.classList.remove('selected'));
+    t.classList.add('selected'); voice = t.dataset.voice;
+    showToast('Voice: ' + t.textContent.trim());
+  });
+});
+</script>
+</body>
+</html>

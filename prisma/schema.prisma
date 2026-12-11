@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  role String @default("USER")
+  status String @default("ACTIVE")
+  createdAt DateTime @default(now())
+  deletedAt DateTime?
+  profile Profile?
+}
+model Profile {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  birthDate DateTime @db.Date
+  country String?
+  nativeLanguage String
+  partnerLanguage String
+  topics String[]
+  updatedAt DateTime @updatedAt
+}
+model Consent {
+  id String @id @default(cuid())
+  userId String
+  policyVersion String
+  purpose String
+  granted Boolean
+  createdAt DateTime @default(now())
+  @@index([userId, purpose])
+}
+model QueueEntry {
+  id String @id @default(cuid())
+  userId String @unique
+  status String @default("WAITING")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([status, expiresAt])
+}
+model CallSession {
+  id String @id @default(cuid())
+  status String @default("PENDING")
+  createdAt DateTime @default(now())
+  endedAt DateTime?
+  participants CallParticipant[]
+}
+model CallParticipant {
+  id String @id @default(cuid())
+  callId String
+  call CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
+  userId String
+  active Boolean @default(true)
+  @@unique([callId, userId])
+  @@index([userId])
+}
+model UsageLedger {
+  id String @id @default(cuid())
+  userId String
+  callId String
+  seconds Int
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+model Rating {
+  id String @id @default(cuid())
+  userId String
+  callId String
+  value Int
+  createdAt DateTime @default(now())
+  @@unique([userId, callId])
+}
+model Block {
+  id String @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  @@unique([blockerId, blockedId])
+  @@index([blockedId, blockerId])
+}
+model Report {
+  id String @id @default(cuid())
+  reporterId String
+  subjectId String
+  callId String?
+  category String
+  detail String?
+  status String @default("OPEN")
+  createdAt DateTime @default(now())
+  @@index([status, createdAt])
+}
+model AdminAction {
+  id String @id @default(cuid())
+  adminId String
+  subjectId String
+  reportId String?
+  action String
+  createdAt DateTime @default(now())
+  @@index([subjectId, createdAt])
+}
+
+// The SQL migration also defines a partial unique index for active participants.
+model MatchLock {
+  id Int @id
+}
