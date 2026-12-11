@@ -107,3 +107,15 @@ model AdminAction {
 model MatchLock {
   id Int @id
 }
+
+model ProfileWriteRate {
+  userId String @id
+  windowStart DateTime
+  count Int @default(0)
+}
+
+model ReportRate {
+  userId String @id
+  windowStart DateTime
+  count Int @default(0)
+}
