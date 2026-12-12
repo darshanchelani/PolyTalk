@@ -41,9 +41,9 @@ docker compose run --rm migrate
 if ($LASTEXITCODE -ne 0) { throw 'Database migrations failed. The application was not started; inspect the error before retrying.' }
 
 Write-Host 'Starting PolyTalk...'
-docker compose up -d app
+docker compose up -d app worker
 if ($LASTEXITCODE -ne 0) { throw 'Could not start the application.' }
 
 Write-Host 'Started. Open http://localhost:3000'
 Write-Host 'To stop containers without removing data: docker compose stop'
-Write-Host 'Note: translated calls are not yet available.'
+Write-Host 'Calling requires LiveKit, Azure, and language settings in .env. Review worker logs with docker compose logs worker.'

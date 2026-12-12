@@ -48,6 +48,7 @@ model CallSession {
   createdAt DateTime @default(now())
   endedAt DateTime?
   participants CallParticipant[]
+  dispatchJob CallDispatchJob?
 }
 model CallParticipant {
   id String @id @default(cuid())
@@ -55,6 +56,7 @@ model CallParticipant {
   call CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
   userId String
   active Boolean @default(true)
+  processingConsent CallProcessingConsent?
   @@unique([callId, userId])
   @@index([userId])
 }
@@ -115,6 +117,34 @@ model ProfileWriteRate {
 }
 
 model ReportRate {
+  userId String @id
+  windowStart DateTime
+  count Int @default(0)
+}
+
+model CallProcessingConsent {
+  id String @id @default(cuid())
+  callId String
+  userId String
+  policyVersion String
+  grantedAt DateTime @default(now())
+  revokedAt DateTime?
+  participant CallParticipant @relation(fields: [callId, userId], references: [callId, userId], onDelete: Cascade)
+  @@unique([callId, userId])
+}
+
+model CallDispatchJob {
+  id String @id @default(cuid())
+  callId String @unique
+  call CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  claimId String?
+  createdAt DateTime @default(now())
+  heartbeatAt DateTime?
+  finishedAt DateTime?
+  @@index([status, createdAt])
+}
+model CallTokenRate {
   userId String @id
   windowStart DateTime
   count Int @default(0)

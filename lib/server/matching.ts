@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { expirePendingCalls } from './call-expiry';
 
 /** Minimal transaction interface; use a dedicated connection per transaction. */
 export interface SqlClient {
@@ -40,6 +41,7 @@ export class MatchingService {
     const userId = parseIdentity(rawUserId);
     return this.db.transaction(async tx => {
       await lock(tx);
+      await expirePendingCalls(tx);
       await eligible(tx, userId);
       if (await activeCall(tx, userId)) throw new MatchingError('ACTIVE_CALL');
       await tx.query('DELETE FROM "QueueEntry" WHERE "expiresAt" <= CURRENT_TIMESTAMP');
@@ -67,7 +69,7 @@ export class MatchingService {
   async status(rawUserId: string): Promise<QueueResult | { state: 'idle' }> {
     const userId = parseIdentity(rawUserId);
     return this.db.transaction(async tx => {
-      await lock(tx); await eligible(tx, userId);
+      await lock(tx); await expirePendingCalls(tx); await eligible(tx, userId);
       const callId = await activeCall(tx, userId);
       if (callId) return { state: 'matched', callId };
       const q = await tx.query('SELECT "id" FROM "QueueEntry" WHERE "userId" = $1 AND "status" = \'WAITING\' AND "expiresAt" > CURRENT_TIMESTAMP', [userId]);

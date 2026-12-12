@@ -35,11 +35,32 @@ services:
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
       AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
       AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+      CALL_LANGUAGES_JSON: ${CALL_LANGUAGES_JSON:-}
+      CALL_ALLOWED_PAIRS_JSON: ${CALL_ALLOWED_PAIRS_JSON:-}
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "127.0.0.1:3000:3000"
+  worker:
+    restart: unless-stopped
+    build: *web-build
+    image: polytalk-local:dev
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL in .env}
+      CALL_LANGUAGES_JSON: ${CALL_LANGUAGES_JSON:-}
+      CALL_ALLOWED_PAIRS_JSON: ${CALL_ALLOWED_PAIRS_JSON:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npm", "run", "worker:dispatch"]
   migrate:
     profiles: ["tools"]
     build: *web-build

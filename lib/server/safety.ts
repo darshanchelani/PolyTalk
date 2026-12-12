@@ -55,6 +55,17 @@ export class SafetyService {
    await closeCall(tx,callId);
   });
  }
+ async listOwnCalls(rawActor:string) {
+  const actor=id.parse(rawActor);
+  return this.db.transaction(async tx => {
+   await requireActive(tx,actor);
+   const result=await tx.query<{id:string;status:string;createdAt:Date}>(`SELECT c."id",c."status",c."createdAt" FROM "CallSession" c
+    JOIN "CallParticipant" mine ON mine."callId"=c."id" AND mine."userId"=$1
+    WHERE (SELECT COUNT(*) FROM "CallParticipant" members WHERE members."callId"=c."id")=2
+    ORDER BY c."createdAt" DESC, c."id" DESC LIMIT 25`,[actor]);
+   return result.rows;
+  });
+ }
  async listOpen(rawAdmin:string) {
   const admin=id.parse(rawAdmin);
   return this.db.transaction(async tx=>{
