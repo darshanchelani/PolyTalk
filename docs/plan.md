@@ -45,3 +45,11 @@ Saved profiles now prefill on the authenticated settings page, and an experiment
 ## Real-functionality focus
 
 Removed the simulated call from the user-facing landing page. Added a limited authenticated profile-only JSON export, with unit tests. It is not a full account-data export; deletion and real calling remain unimplemented. The previous demo components remain in the repository as unused historical code.
+
+## Pre-call lifecycle increment
+
+Added internal per-participant notice-version acceptance, revocation, membership and eligibility checks, and lazy expiry for stale pre-media matches. Embedded database tests exercise this state machine. No actual notice has been approved; no real call, provider connection or UI is enabled. The new migration has not been applied to the user's Docker database yet.
+
+## Translation worker prototype increment
+
+Implemented an experimental long-lived Node worker with two isolated rooms, continuous Azure recognition, queued translation/TTS and optional recipient-directed final captions. Mocked pipeline tests cover ordering, overflow and cancellation; no real media or provider test has run. The required server room/token authorization and worker dispatch do not exist, and worker checks alone do not establish room confidentiality. Do not enable calling or claim a working language pair until the complete two-browser proof passes.

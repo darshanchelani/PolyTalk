@@ -21,6 +21,13 @@ describe('safety domain',()=>{
   await expect(safety.listOpen('other')).rejects.toMatchObject({code:'NOT_ALLOWED'});
   expect(await safety.listOpen('admin')).toHaveLength(1);
  });
+ it('lists only the signed-in actor’s own conversations',async()=>{
+  const own=await safety.listOwnCalls('a');
+  expect(own).toHaveLength(1); expect(own[0].id).toBe(callId);
+  expect(await safety.listOwnCalls('other')).toEqual([]);
+  await pg.query(`UPDATE "User" SET "status"='SUSPENDED' WHERE "id"='a'`);
+  await expect(safety.listOwnCalls('a')).rejects.toMatchObject({code:'NOT_ALLOWED'});
+ });
  it('blocks and ends independently of reporting, preventing rematch both ways',async()=>{
   await safety.blockAndEnd('a',callId); await safety.blockAndEnd('a',callId);
   expect((await pg.query('SELECT * FROM "CallParticipant" WHERE "active"=true')).rows).toHaveLength(0);

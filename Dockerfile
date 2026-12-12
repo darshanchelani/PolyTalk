@@ -1,5 +1,8 @@
 # Local evaluation image, not a production deployment recipe.
 FROM node:22-bookworm-slim AS web
+# Prisma needs OpenSSL available in slim images for database tooling.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
